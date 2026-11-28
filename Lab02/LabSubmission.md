@@ -9,7 +9,7 @@
 
 ## Bugs found and fixed before deployment
 
-The Lab02 code was handed out with bugs on purpose. All 177 tests passed on the original code, so the tests did not show these bugs. I found bugs 1 to 5 by reading the code, and bugs 6 and 7 when `terraform plan` failed on them and fixed them before running `terraform apply`. I also added three regression tests. Each one fails on the original code and passes on the fixed code (180 tests in total now).
+The Lab02 code was handed out with bugs on purpose. All 177 tests passed on the original code, so the tests did not show these bugs. I found bugs 1 to 5 by reading the code, and bugs 6 and 7 when `terraform plan` failed on them. All seven were fixed before the successful `terraform apply`. I also added three regression tests. Each one fails on the original code and passes on the fixed code (180 tests in total now).
 
 | # | File | Bug | Effect if not fixed | Fix |
 |---|------|-----|---------------------|-----|
@@ -100,7 +100,7 @@ The certificates live only **72 hours** because there is no revocation (no CRL o
 
 Even though the values live in SSM, **Terraform generated them**, so they are also stored in clear text in the state file (`random_password.*.result`, `tls_private_key.*.private_key_pem`, the `value` of every `aws_ssm_parameter`). Anyone who can read the state bucket or a `tfplan` file has every secret, which bypasses the per-path IAM limits completely. Two ways to avoid that:
 1. **Do not let Terraform know the value.** Create the parameter with a placeholder and `ignore_changes = [value]`, then let an out-of-band step set the real value: a rotation script (like `rotate_token.sh`), Secrets Manager managed rotation with `manage_master_user_password` for RDS, or the instance generating its own key and requesting a certificate (as the web server already does for its browser certificate).
-2. **Use ephemeral values and write-only arguments** (Terraform 1.10 and 1.11 and later). An `ephemeral "random_password"` combined with a write-only argument such as `value_wo` and `value_wo_version` on `aws_ssm_parameter` sends the secret to AWS without ever writing it to state or plan files. (Alternatively, use Vault dynamic secrets so nothing long-lived exists to store.)
+2. **Use ephemeral values and write-only arguments** (ephemeral resources need Terraform 1.10 or later, write-only arguments need 1.11 or later). An `ephemeral "random_password"` combined with a write-only argument such as `value_wo` and `value_wo_version` on `aws_ssm_parameter` (in recent AWS provider versions) sends the secret to AWS without ever writing it to state or plan files. (Alternatively, use Vault dynamic secrets so nothing long-lived exists to store.)
 
 ---
 
