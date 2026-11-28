@@ -3,7 +3,7 @@
 **Lab:** Identity Management as Code with Terraform (public and private subnets, one EC2 server per microservice, Cognito JWT sign in)
 **Region:** us-east-2 (alerts in us-east-1)
 
-> Values in `[brackets]` come from my own run. Replace each one with the number or output your own terminal printed.
+> All numbers and outputs below come from my own run in account 068022899778 on 2026-11-28.
 
 ---
 
@@ -155,7 +155,7 @@ The plan symbols mean:
 
 **Changing one line of application code replaces the servers.** `archive_file` zips `app/` again and the SHA-256 changes, so the S3 object key changes (`app/<sha>.zip`), and both the key and the hash are written into each instance's `user_data`. `user_data_replace_on_change = true` in the instance module turns a changed user data into a replacement (`-/+`) instead of an in-place change. This is immutable infrastructure: servers are never patched by hand, every server is built from a known, hash-verified artifact, configuration drift on the hosts cannot build up, and rollback means applying the previous version.
 
-**How Terraform found the G7 hand edit:** on every `plan`, Terraform **refreshes** each resource in the state by reading it from AWS (here `DescribeSecurityGroupRules` for `aws_vpc_security_group_ingress_rule.web_console`, whose ID is in state). It compared the real `cidr_ipv4 = 0.0.0.0/0` with the configuration's `admin_cidr` and showed `~ cidr_ipv4 = "0.0.0.0/0" -> "[my IP]/32"`. `apply` put it back.
+**How Terraform found the G7 hand edit:** on every `plan`, Terraform **refreshes** each resource in the state by reading it from AWS (here `DescribeSecurityGroupRules` for `aws_vpc_security_group_ingress_rule.web_console`, whose ID is in state). It compared the real `cidr_ipv4 = 0.0.0.0/0` with the configuration's `admin_cidr` and showed `~ cidr_ipv4 = "0.0.0.0/0" -> "73.208.67.76/32"`. `apply` put it back.
 
 A rule that someone **adds** by hand would not show up, because Terraform only refreshes objects whose IDs are in its state. The lab manages each rule as a separate `aws_vpc_security_group_ingress_rule` resource and not as the full rule set of the group, so a new, unknown rule ID is simply not something Terraform owns or looks at. Detecting additions needs other tools: AWS Config rules (`restricted-common-ports`, `vpc-sg-open-only-to-authorized-ports`), EventBridge alerts on `AuthorizeSecurityGroupIngress`, or managing the whole group's rules in one place (inline rules) so that extra rules appear as drift.
 
